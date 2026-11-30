@@ -60,7 +60,7 @@ jobs:
         php: ["7.4", "8.2"]
     services:
       mysql:
-        image: mysql:8.0
+        image: mysql:26.10
         env:
           MYSQL_ROOT_PASSWORD: root
         ports:
