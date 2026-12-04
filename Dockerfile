@@ -9,8 +9,7 @@ COPY app/ ./
 # Package the WordPress plugin so the sidecar can serve it for auto-updates.
 # Dev-only files are kept out of the build context via .dockerignore, so the
 # copied tree is already the distributable plugin.
-# hadolint ignore=DL3007
-FROM alpine:3 AS plugin
+FROM alpine:3.25 AS plugin
 # hadolint ignore=DL3018
 RUN apk add --no-cache zip
 WORKDIR /build
