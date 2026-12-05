@@ -9,6 +9,15 @@ plugin share one version; the entry of a version is its release notes.
 * The plugin package is built on Alpine 3.25, pinned (`alpine:3` before),
   so a new Alpine series reaches the build only by an update of the Dockerfile.
 
+### Project
+
+* **Pull requests scan the image.** The check "Dockerfile build" scans the
+  image it builds with Trivy and fails on a CRITICAL or HIGH vulnerability
+  with a fixed version, in an npm package of the sidecar or a package of the
+  base image, and lists them in the run's summary. Until now such a finding
+  showed only in the daily scan of the released image in wordpress-nginx,
+  after the next release.
+
 ## 1.3.12
 
 * Dependency update of the sidecar (dotenv 18.0.10).
