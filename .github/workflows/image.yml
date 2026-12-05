@@ -1,10 +1,11 @@
 name: Image
 
-# Builds the Dockerfile and publishes nothing: no registry login, no push.
-# Released images of the sidecar are built, signed and published by the
-# release of wordpress-nginx, which has this repository as a submodule and
-# builds from this Dockerfile. A change that breaks the build should fail
-# here, on its pull request, and not in a release over there.
+# Builds the Dockerfile, scans the image and publishes nothing: no registry
+# login, no push. Released images of the sidecar are built, signed and
+# published by the release of wordpress-nginx, which has this repository as a
+# submodule and builds from this Dockerfile. A change that breaks the build,
+# or brings in a CRITICAL or HIGH vulnerability with a fix, should fail here,
+# on its pull request, and not in a release or a daily scan over there.
 #
 # No path filter: the build reads the Dockerfile, .dockerignore, app/ and the
 # plugin, which is most of the repository.
@@ -23,7 +24,7 @@ jobs:
   build:
     name: Dockerfile build
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,11 +39,67 @@ jobs:
       # One platform is enough to tell whether the Dockerfile builds; the
       # release builds linux/amd64 and linux/arm64, each on a runner of its
       # own architecture.
+      # The image is loaded into the runner's Docker under a local name, for
+      # the scan below.
       - name: Build image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64
           push: false
+          load: true
+          tags: wordpress-idx:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Fails on a CRITICAL or HIGH vulnerability that a newer version of its
+      # package fixes: an npm package in app/ or an Alpine package of the
+      # base image. Findings without a fix do not fail the build; the daily
+      # scan of the released image in wordpress-nginx puts every CRITICAL and
+      # HIGH into code scanning, so this check uploads nothing and needs no
+      # write permission, also on pull requests from forks. The action's
+      # default Trivy lags behind, so the binary is pinned; Renovate reads the
+      # version from this input.
+      #
+      # Should a finding with a fix ever have to wait for a fix this project
+      # cannot install, list it in .github/cve-scan-accepted.yaml in Trivy's
+      # YAML ignore format, with a statement and an expiry date, as
+      # wordpress-nginx does, and pass that file as trivyignores.
+      - name: Scan image
+        id: scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: wordpress-idx:ci
+          format: json
+          output: trivy-fixable.json
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: 1
+
+      - name: Summarize scan
+        if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
+        shell: bash   # with pipefail: a jq that fails ahead of tee fails the step
+        run: |
+          if ! jq -e '.SchemaVersion' trivy-fixable.json >/dev/null 2>&1; then
+            echo "::error title=Image scan failed::Trivy wrote no report, see the log of the step before."
+            echo "**Image scan**: failed, Trivy wrote no report." >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          n="$(jq '[.Results[]?.Vulnerabilities[]?] | length' trivy-fixable.json)"
+          if [ "$n" -eq 0 ]; then
+            echo "**Image scan**: no CRITICAL or HIGH with a fix." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error title=${n} fixable in the image::The image has ${n} CRITICAL or HIGH findings with a fixed version, listed in the run's summary."
+          jq -r --arg n "$n" '
+            [.Results[]? | .Target as $target | .Vulnerabilities[]?
+              | [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion, (if (.PkgPath // "") == "" then $target else .PkgPath end)]
+              | map(tostring | gsub("\\|"; "\\|"))]
+            | sort_by(.[0] != "CRITICAL", .[1], .[2]) as $rows
+            | "**Image scan**: \($n) CRITICAL or HIGH with a fix\n",
+              "| Severity | Vulnerability | Package | Installed | Fixed in | Where |",
+              "| --- | --- | --- | --- | --- | --- |",
+              ($rows[] | "| " + join(" | ") + " |")
+          ' trivy-fixable.json | tee -a "$GITHUB_STEP_SUMMARY"

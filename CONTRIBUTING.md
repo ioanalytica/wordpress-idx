@@ -112,7 +112,11 @@ bash scripts/sync-version.sh --check
 ### Image build
 
 CI builds the `Dockerfile` on every pull request, for one platform and
-without pushing anything (the check "Dockerfile build"). Locally:
+without pushing anything (the check "Dockerfile build"). The same check
+scans the image with [Trivy](https://trivy.dev/) and fails when it has a
+CRITICAL or HIGH vulnerability that a newer version of its package fixes, in
+an npm package of `app/` or in a package of the base image; the run's
+summary lists them. Findings without a fix do not fail it. Locally:
 
 ```sh
 ./docker-build.sh       # needs Docker with buildx, and hadolint
@@ -120,6 +124,13 @@ without pushing anything (the check "Dockerfile build"). Locally:
 
 The script loads the image into the local Docker daemon as
 `wordpress-idx:<version>`. It cannot push.
+
+To scan that image as CI does, with Trivy installed:
+
+```sh
+trivy image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed \
+  wordpress-idx:<version>
+```
 
 ## Versions
 
