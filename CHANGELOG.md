@@ -5,7 +5,7 @@ plugin share one version; the entry of a version is its release notes.
 
 ## Unreleased
 
-* Dependency update of the sidecar (mysql2 3.26.0).
+* Dependency update of the sidecar (mysql2 3.26.1).
 * The plugin package is built on Alpine 3.25, pinned (`alpine:3` before),
   so a new Alpine series reaches the build only by an update of the Dockerfile.
 
