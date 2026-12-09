@@ -3,6 +3,11 @@
 What changed in each version of wordpress-idx. The sidecar and the WordPress
 plugin share one version; the entry of a version is its release notes.
 
+## Unreleased
+
+* The plugin is marked as tested up to WordPress 7.2 (7.1 before), the
+  version the wordpress-nginx image runs since 7.2.0.
+
 ## 1.3.13
 
 * Dependency update of the sidecar (mysql2 3.26.1).
