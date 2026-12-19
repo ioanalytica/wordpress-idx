@@ -5,7 +5,7 @@ plugin share one version; the entry of a version is its release notes.
 
 ## Unreleased
 
-* Dependency update of the sidecar (mysql2 3.26.7).
+* Dependency update of the sidecar (mysql2 3.27.0).
 
 ## 1.3.14
 
