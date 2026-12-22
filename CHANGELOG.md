@@ -3,7 +3,7 @@
 What changed in each version of wordpress-idx. The sidecar and the WordPress
 plugin share one version; the entry of a version is its release notes.
 
-## Unreleased
+## 1.3.15
 
 * Dependency update of the sidecar (mysql2 3.27.0).
 
