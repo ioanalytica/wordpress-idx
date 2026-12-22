@@ -3,7 +3,7 @@ Contributors: ioanalytica
 Tags: search, fulltext, full-text, flexsearch, idx
 Requires at least: 5.0
 Tested up to: 7.2
-Stable tag: 1.3.14
+Stable tag: 1.3.15
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -71,6 +71,9 @@ The search UI is available in German, English, French, and Spanish. The language
 3. Admin settings page
 
 == Changelog ==
+
+= 1.3.15 =
+* Dependency update of the sidecar (mysql2 3.27.0), the plugin is unchanged
 
 = 1.3.14 =
 * Tested up to WordPress 7.2; dependency update of the sidecar (mysql2 3.26.6)
